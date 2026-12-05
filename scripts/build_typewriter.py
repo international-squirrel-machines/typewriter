@@ -21,7 +21,9 @@ from build_keyboard_60_mod import TW, VIA_D, VIA_DRILL, build_sch as build_sch_6
 from ism_hw.pcb_builder import PcbBuilder, mm
 from ism_hw.util import write_text
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+# Run from the device repo root (`python3 scripts/build_typewriter.py`). cwd-based root
+# keeps working when CI symlinks the pinned build-tools checkout as `scripts/`.
+REPO_ROOT = Path.cwd()
 OUT = REPO_ROOT
 KICAD = OUT / "kicad"
 FAB = OUT / "fab"
