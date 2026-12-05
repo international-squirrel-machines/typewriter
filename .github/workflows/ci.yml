@@ -174,6 +174,8 @@ jobs:
           set -euo pipefail
           ln -sfn .deps/library common
           ln -sfn library .deps/common
+          # Replace committed device scripts/ so the build-tools pin is scripts/.
+          rm -rf scripts
           ln -sfn .deps/build-tools scripts
           ln -sfn .deps/cad-verifier tools
           test -f tools/cad_verify.py
@@ -274,6 +276,8 @@ jobs:
           set -euo pipefail
           ln -sfn .deps/library common
           ln -sfn library .deps/common
+          # Replace committed device scripts/ so the build-tools pin is scripts/.
+          rm -rf scripts
           ln -sfn .deps/build-tools scripts
           ln -sfn .deps/cad-verifier tools
           test -f tools/cad_verify.py
