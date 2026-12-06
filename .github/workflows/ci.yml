@@ -162,72 +162,16 @@ jobs:
           if-no-files-found: error
 
   device-projects:
-    # Sole path-aware CAD verification after cad-verify collapse (phase d).
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: kicad
-          - project: shell
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: international-squirrel-machines/ism-kicad-library
-          ref: ${{ env.LIBRARY_REF }}
-          path: .deps/library
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: international-squirrel-machines/ism-hardware-build-tools
-          ref: ${{ env.BUILD_TOOLS_REF }}
-          path: .deps/build-tools
-          persist-credentials: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: international-squirrel-machines/ism-cad-verifier
-          ref: ${{ env.CAD_VERIFIER_REF }}
-          path: .deps/cad-verifier
-          persist-credentials: false
-      - name: Stage tools/, scripts/, common/ (relative)
-        run: |
-          set -euo pipefail
-          ln -sfn .deps/library common
-          ln -sfn library .deps/common
-          # Replace committed device scripts/ so the build-tools pin is scripts/.
-          rm -rf scripts
-          ln -sfn .deps/build-tools scripts
-          ln -sfn .deps/cad-verifier tools
-          test -f tools/cad_verify.py
-          test -f scripts/ci_check_project.sh
-          test -d common/kicad
-          readlink .deps/common
-      - name: Install tools for project
-        run: |
-          set -euo pipefail
-          PROJECT="${{ matrix.project }}"
-          need_kicad=0
-          need_scad=0
-          if compgen -G "${PROJECT}/*.kicad_pro" > /dev/null; then need_kicad=1; fi
-          if compgen -G "${PROJECT}/*.scad" > /dev/null; then need_scad=1; fi
-          echo "need_kicad=${need_kicad} need_scad=${need_scad}"
-          if [[ "$need_kicad" == "1" ]]; then
-            bash scripts/ci_kicad_container.sh
-          fi
-          if [[ "$need_scad" == "1" ]] && ! command -v openscad >/dev/null 2>&1; then
-            sudo apt-get -o Acquire::Retries=3 update
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openscad
-            openscad --version | head -1
-          fi
-      - name: Check project
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
-        run: |
-          set -euo pipefail
-          chmod +x scripts/ci_check_project.sh
-          scripts/ci_check_project.sh "${{ matrix.project }}"
+    # Sole path-aware CAD verification via build-tools reusable (phase e).
+    uses: international-squirrel-machines/ism-hardware-build-tools/.github/workflows/reusable-device-projects.yml@d2a06ac2e26f923e1afe4f2c383aa56ecbc6a6b0
+    with:
+      build_tools_ref: d2a06ac2e26f923e1afe4f2c383aa56ecbc6a6b0
+      library_ref: 03ef1296e7b5082cb1ba091fed146666599f1cbb
+      cad_verifier_ref: 69b12c03051669784ef25d67d9bab177906ffdce
+
+  ci-gate:
+    needs: [device-projects]
+    if: always()
+    uses: international-squirrel-machines/ism-hardware-build-tools/.github/workflows/reusable-ci-gate.yml@d2a06ac2e26f923e1afe4f2c383aa56ecbc6a6b0
+    with:
+      results_json: ${{ toJSON(needs) }}
